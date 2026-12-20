@@ -1,6 +1,7 @@
 """API routes for Module 1: NY Regional CTI & AI Brand Monitoring."""
 
-from fastapi import APIRouter, Depends, Query
+from datetime import datetime, time, timezone
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -145,9 +146,28 @@ async def dispatch_cadence_report(
 
 
 @router.get("/reports/history", response_model=list[EmailLogEntry])
-async def get_report_mail_history(db: AsyncSession = Depends(get_db)) -> list[EmailLogEntry]:
+async def get_report_mail_history(
+    cadence: ReportCadence | None = Query(default=None),
+    date: str | None = Query(default=None, description="Filter by YYYY-MM-DD"),
+    db: AsyncSession = Depends(get_db),
+) -> list[EmailLogEntry]:
     """Returns persisted log history of sent/dispatched Module 1 threat report emails."""
-    rows = (await db.execute(select(EmailLogModel).order_by(desc(EmailLogModel.id)).limit(50))).scalars().all()
+    stmt = select(EmailLogModel)
+    if cadence is not None:
+        stmt = stmt.where(EmailLogModel.cadence == cadence.value)
+    if date:
+        try:
+            parsed_date = datetime.strptime(date, "%Y-%m-%d").date()
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid date format. Use YYYY-MM-DD.",
+            )
+        start_dt = datetime.combine(parsed_date, time.min, tzinfo=timezone.utc)
+        end_dt = datetime.combine(parsed_date, time.max, tzinfo=timezone.utc)
+        stmt = stmt.where(EmailLogModel.sent_at >= start_dt, EmailLogModel.sent_at <= end_dt)
+
+    rows = (await db.execute(stmt.order_by(desc(EmailLogModel.id)).limit(100))).scalars().all()
     return [
         EmailLogEntry(
             id=r.id,

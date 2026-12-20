@@ -83,8 +83,13 @@ def test_scheduled_cadence_reports_and_sender():
         assert disp.status_code == 200
         assert disp.json()["from"] == "tulasikrishna@team.cyberprivilege.com"
 
-        hist = scoped_client.get("/api/v1/cti/reports/history")
+        hist = scoped_client.get("/api/v1/cti/reports/history?cadence=weekly")
         assert hist.status_code == 200
         assert len(hist.json()) >= 1
-        assert hist.json()[0]["cadence"] == "weekly"
+        assert all(item["cadence"] == "weekly" for item in hist.json())
         assert "Horizon Family Medical Group" in hist.json()[0]["html_body"]
+
+        # Verify empty/other cadence filter doesn't leak weekly rows
+        monthly_hist = scoped_client.get("/api/v1/cti/reports/history?cadence=monthly")
+        assert monthly_hist.status_code == 200
+        assert all(item["cadence"] == "monthly" for item in monthly_hist.json())

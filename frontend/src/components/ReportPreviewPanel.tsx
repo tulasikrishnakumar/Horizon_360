@@ -64,14 +64,17 @@ const CADENCE_TABS: { id: Cadence; label: string }[] = [
 export function ReportPreviewPanel() {
   const [cadence, setCadence] = useState<Cadence>("daily");
   const [viewMode, setViewMode] = useState<ViewMode>("mail");
+  const [selectedDate, setSelectedDate] = useState<string>("");
   const [report, setReport] = useState<ReportPreview | null>(null);
   const [history, setHistory] = useState<EmailLogEntry[]>([]);
   const [selectedMail, setSelectedMail] = useState<EmailLogEntry | null>(null);
   const [dispatchMsg, setDispatchMsg] = useState<string | null>(null);
 
-  async function loadHistory() {
+  async function loadHistory(activeCadence = cadence, dateFilter = selectedDate) {
     try {
-      const res = await fetch(`${API_BASE}/api/v1/cti/reports/history`);
+      const params = new URLSearchParams({ cadence: activeCadence });
+      if (dateFilter) params.set("date", dateFilter);
+      const res = await fetch(`${API_BASE}/api/v1/cti/reports/history?${params.toString()}`);
       if (res.ok) setHistory(await res.json());
     } catch {
       // ignore if offline
@@ -86,8 +89,8 @@ export function ReportPreviewPanel() {
   }, [cadence]);
 
   useEffect(() => {
-    loadHistory();
-  }, []);
+    loadHistory(cadence, selectedDate);
+  }, [cadence, selectedDate]);
 
   async function dispatchTest() {
     setDispatchMsg("Preparing report dispatch...");
@@ -295,6 +298,40 @@ export function ReportPreviewPanel() {
       {/* View 3: Mail Sent History */}
       {viewMode === "history" && (
         <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-slate-700">Showing:</span>
+              <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 font-bold uppercase text-blue-700">
+                {cadence}
+              </span>
+              {selectedDate && (
+                <span className="rounded-full border border-slate-300 bg-white px-2.5 py-0.5 font-mono text-slate-700">
+                  Date: {selectedDate}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <label htmlFor="history-date-filter" className="font-semibold text-slate-700">
+                Filter by Date:
+              </label>
+              <input
+                id="history-date-filter"
+                type="date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 focus:border-blue-500 focus:outline-none"
+              />
+              {selectedDate && (
+                <button
+                  onClick={() => setSelectedDate("")}
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+
           <div className="max-h-[480px] overflow-auto rounded-lg border border-slate-200">
             <table className="w-full text-left text-xs">
               <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 shadow-2xs">

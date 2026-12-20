@@ -59,6 +59,7 @@ def test_emergency_morse_alert_drill():
     body = resp.json()
     assert "MORSE-RED-HORIZON" in body["code_word_header"]
     assert "[... --- ...]" in body["morse_priority_tag"]
+    assert body["recipient_email"] == "alerts@quantumsol.net"
 
 
 def test_lookalike_candidates():

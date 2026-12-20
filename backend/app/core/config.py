@@ -29,7 +29,7 @@ class Settings(BaseSettings):
 
     tor_socks5_proxy: str = "socks5h://127.0.0.1:9050"
 
-    quantum_alert_email: str = "security-alerts@horizonfamilymedgroup.com"
+    quantum_alert_email: str = "alerts@quantumsol.net"
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_user: str = ""

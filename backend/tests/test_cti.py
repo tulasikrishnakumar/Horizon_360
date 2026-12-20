@@ -65,3 +65,14 @@ def test_emergency_morse_alert_drill():
 def test_lookalike_candidates():
     candidates = generate_typosquat_candidates("horizonfamilymedgroup.com")
     assert len(candidates) >= 5
+
+
+def test_scheduled_cadence_reports_and_sender():
+    for cadence in ("daily", "weekly", "15day", "monthly"):
+        resp = client.get(f"/api/v1/cti/reports/preview?cadence={cadence}")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["sender_email"] == "tulasikrishna@team.cyberprivilege.com"
+        assert data["recipient_email"] == "alerts@quantumsol.net"
+        assert data["cadence"] == cadence
+        assert "Horizon Family Medical Group" in data["html_body"]

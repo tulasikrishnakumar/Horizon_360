@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     smtp_port: int = 587
     smtp_user: str = ""
     smtp_password: str = ""
-    smtp_from: str = "cti-alerts@roblocksec.local"
+    smtp_from: str = "tulasikrishna@team.cyberprivilege.com"
     digest_schedule_hour_est: int = 8
     digest_schedule_minute_est: int = 0
     emergency_code_word: str = "MORSE-RED-HORIZON"

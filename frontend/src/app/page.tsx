@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { AuditLogPanel } from "@/components/AuditLogPanel";
 import { AuthUser, LoginScreen } from "@/components/LoginScreen";
+import { ReportPreviewPanel } from "@/components/ReportPreviewPanel";
 import { SocPanel } from "@/components/SocPanel";
 
 interface ThreatItem {
@@ -452,6 +453,7 @@ export default function CommandCenterPage() {
                 </div>
               </aside>
             </div>
+            <ReportPreviewPanel />
           </>
         )}
       </main>

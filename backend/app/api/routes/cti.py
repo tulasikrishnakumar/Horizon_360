@@ -8,9 +8,16 @@ from app.models.cti import (
     DailyDigestReport,
     EmergencyAlertPayload,
     LookalikeDomain,
+    ReportCadence,
+    ScheduledReportPreview,
     ThreatItem,
 )
-from app.services.alert_dispatcher import build_daily_digest, dispatch_emergency_alert
+from app.services.alert_dispatcher import (
+    build_cadence_report,
+    build_daily_digest,
+    dispatch_emergency_alert,
+    send_scheduled_report,
+)
 from app.services.lookalike_monitor import check_lookalike_domains
 from app.services.scraper_engine import DEFAULT_SOURCES, process_raw_signal, run_cti_scan
 
@@ -84,6 +91,34 @@ async def preview_daily_digest() -> DailyDigestReport:
     threats = await list_threats()
     lookalikes = check_lookalike_domains()
     return build_daily_digest(threats, lookalikes)
+
+
+@router.get("/reports/preview", response_model=ScheduledReportPreview)
+async def preview_scheduled_report(
+    cadence: ReportCadence = Query(default=ReportCadence.DAILY),
+) -> ScheduledReportPreview:
+    """Previews Daily, Weekly, 15-Day, or Monthly Module 1 email report format."""
+    threats = await list_threats()
+    lookalikes = check_lookalike_domains()
+    return build_cadence_report(cadence, threats, lookalikes)
+
+
+@router.post("/reports/dispatch", dependencies=[Depends(verify_internal_api_key)])
+async def dispatch_cadence_report(
+    cadence: ReportCadence = Query(default=ReportCadence.DAILY),
+) -> dict[str, object]:
+    """Builds and dispatches the selected cadence report from tulasikrishna@team.cyberprivilege.com."""
+    threats = await list_threats()
+    lookalikes = check_lookalike_domains()
+    report = build_cadence_report(cadence, threats, lookalikes)
+    sent_via_smtp = send_scheduled_report(report)
+    return {
+        "cadence": cadence.value,
+        "from": report.sender_email,
+        "to": report.recipient_email,
+        "subject": report.subject,
+        "sent_via_smtp": sent_via_smtp,
+    }
 
 
 @router.post("/alerts/test-emergency", response_model=EmergencyAlertPayload, dependencies=[Depends(verify_internal_api_key)])

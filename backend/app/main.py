@@ -32,6 +32,8 @@ async def _run_scheduled_m1_report(cadence: ReportCadence) -> None:
                 recipient_email=report.recipient_email,
                 subject=report.subject,
                 delivery_status="sent_smtp" if sent else "compiled_dry_run",
+                html_body=report.html_body,
+                text_body=report.text_body,
             )
         )
         await db.commit()

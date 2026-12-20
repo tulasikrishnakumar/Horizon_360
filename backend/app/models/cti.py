@@ -130,4 +130,6 @@ class EmailLogEntry(BaseModel):
     recipient_email: str
     subject: str
     delivery_status: str
+    html_body: str = ""
+    text_body: str = ""
     sent_at: datetime

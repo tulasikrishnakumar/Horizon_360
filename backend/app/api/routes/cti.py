@@ -126,6 +126,8 @@ async def dispatch_cadence_report(
         recipient_email=report.recipient_email,
         subject=report.subject,
         delivery_status=status_label,
+        html_body=report.html_body,
+        text_body=report.text_body,
     )
     db.add(log_row)
     await db.commit()
@@ -154,6 +156,8 @@ async def get_report_mail_history(db: AsyncSession = Depends(get_db)) -> list[Em
             recipient_email=r.recipient_email,
             subject=r.subject,
             delivery_status=r.delivery_status,
+            html_body=r.html_body,
+            text_body=r.text_body,
             sent_at=r.sent_at,
         )
         for r in rows

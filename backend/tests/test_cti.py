@@ -87,3 +87,4 @@ def test_scheduled_cadence_reports_and_sender():
         assert hist.status_code == 200
         assert len(hist.json()) >= 1
         assert hist.json()[0]["cadence"] == "weekly"
+        assert "Horizon Family Medical Group" in hist.json()[0]["html_body"]

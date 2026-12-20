@@ -65,10 +65,54 @@ export default function CommandCenterPage() {
   const [nyOnly, setNyOnly] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [activeTab, setActiveTab] = useState<"cti" | "reports" | "soc" | "audit">("cti");
   const [loading, setLoading] = useState(true);
   const [alertStatus, setAlertStatus] = useState<string | null>(null);
   const [backendOnline, setBackendOnline] = useState(true);
+
+  // Restore session & active tab across page reloads
+  useEffect(() => {
+    const savedToken = sessionStorage.getItem("h360_token");
+    const savedUser = sessionStorage.getItem("h360_user");
+    const savedTab = sessionStorage.getItem("h360_tab") as
+      | "cti"
+      | "reports"
+      | "soc"
+      | "audit"
+      | null;
+
+    if (savedTab) setActiveTab(savedTab);
+
+    if (savedToken && savedUser) {
+      setToken(savedToken);
+      try {
+        setUser(JSON.parse(savedUser));
+      } catch {
+        sessionStorage.removeItem("h360_token");
+        sessionStorage.removeItem("h360_user");
+      }
+      fetch(`${API_BASE}/api/v1/auth/me`, {
+        headers: { Authorization: `Bearer ${savedToken}` },
+      })
+        .then((res) => {
+          if (res.status === 401) {
+            sessionStorage.removeItem("h360_token");
+            sessionStorage.removeItem("h360_user");
+            setToken(null);
+            setUser(null);
+          }
+        })
+        .catch(() => {});
+    }
+    setAuthReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (authReady) {
+      sessionStorage.setItem("h360_tab", activeTab);
+    }
+  }, [activeTab, authReady]);
 
   async function loadData(filterNy = nyOnly) {
     setLoading(true);
@@ -140,10 +184,20 @@ export default function CommandCenterPage() {
     audit: "HIPAA & NYDFS Immutable Audit Trail",
   };
 
+  if (!authReady) {
+    return (
+      <div className="flex min-h-screen w-full items-center justify-center bg-slate-50 text-sm text-slate-500">
+        Restoring session...
+      </div>
+    );
+  }
+
   if (!token || !user) {
     return (
       <LoginScreen
         onSuccess={(t, u) => {
+          sessionStorage.setItem("h360_token", t);
+          sessionStorage.setItem("h360_user", JSON.stringify(u));
           setToken(t);
           setUser(u);
         }}
@@ -201,6 +255,9 @@ export default function CommandCenterPage() {
             </span>
             <button
               onClick={() => {
+                sessionStorage.removeItem("h360_token");
+                sessionStorage.removeItem("h360_user");
+                sessionStorage.removeItem("h360_tab");
                 setToken(null);
                 setUser(null);
               }}

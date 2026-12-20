@@ -55,7 +55,7 @@ interface LookalikeDomain {
   dns_resolves: boolean;
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
 const SEVERITY_BADGE: Record<string, string> = {
   critical: "border-red-200 bg-red-50 text-red-700",

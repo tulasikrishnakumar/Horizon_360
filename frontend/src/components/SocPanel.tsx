@@ -43,7 +43,7 @@ interface SOCIncident {
   pre_authorized_playbook: string;
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
 export function SocPanel() {
   const [overview, setOverview] = useState<SOCOverview | null>(null);

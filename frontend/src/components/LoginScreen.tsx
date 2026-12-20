@@ -14,7 +14,7 @@ interface LoginScreenProps {
   onSuccess: (token: string, user: AuthUser) => void;
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
 const DEMO_ACCOUNTS = [
   { label: "Lead Admin (Roshan)", email: "roshan@roblocksec.com", pass: "Admin@Horizon360!" },

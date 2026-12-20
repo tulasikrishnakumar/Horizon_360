@@ -6,12 +6,8 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes.auth import router as auth_router
 from app.api.routes.cti import router as cti_router
-from app.api.routes.deception import router as deception_router
-from app.api.routes.egress import router as egress_router
 from app.api.routes.health import router as health_router
-from app.api.routes.seo import router as seo_router
 from app.api.routes.soc import router as soc_router
-from app.api.routes.vapt import router as vapt_router
 from app.core.config import get_settings
 from app.db.database import AsyncSessionLocal, init_db
 from app.services.auth_service import seed_default_users
@@ -63,7 +59,3 @@ app.include_router(health_router)
 app.include_router(auth_router)
 app.include_router(cti_router)
 app.include_router(soc_router)
-app.include_router(vapt_router)
-app.include_router(deception_router)
-app.include_router(egress_router)
-app.include_router(seo_router)

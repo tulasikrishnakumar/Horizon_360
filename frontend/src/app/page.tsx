@@ -5,25 +5,18 @@ import {
   Activity,
   AlertTriangle,
   BellRing,
-  Eye,
   FileCheck2,
   Globe,
-  Lock,
   LogOut,
   Mail,
   RefreshCw,
-  SearchCheck,
   Shield,
   ShieldAlert,
   Terminal,
 } from "lucide-react";
 import { AuditLogPanel } from "@/components/AuditLogPanel";
-import { DeceptionPanel } from "@/components/DeceptionPanel";
-import { EgressPanel } from "@/components/EgressPanel";
 import { AuthUser, LoginScreen } from "@/components/LoginScreen";
-import { SeoPanel } from "@/components/SeoPanel";
 import { SocPanel } from "@/components/SocPanel";
-import { VaptPanel } from "@/components/VaptPanel";
 
 interface ThreatItem {
   id: string;
@@ -71,9 +64,7 @@ export default function CommandCenterPage() {
   const [nyOnly, setNyOnly] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [activeTab, setActiveTab] = useState<
-    "cti" | "soc" | "vapt" | "deception" | "egress" | "seo" | "audit"
-  >("cti");
+  const [activeTab, setActiveTab] = useState<"cti" | "soc" | "audit">("cti");
   const [loading, setLoading] = useState(true);
   const [alertStatus, setAlertStatus] = useState<string | null>(null);
   const [backendOnline, setBackendOnline] = useState(true);
@@ -135,10 +126,6 @@ export default function CommandCenterPage() {
   const navItems = [
     { id: "cti" as const, label: "M1: NY Regional CTI", icon: Globe },
     { id: "soc" as const, label: "M2: 24/7 Managed SOC", icon: Activity },
-    { id: "vapt" as const, label: "M3: Controlled VAPT", icon: ShieldAlert },
-    { id: "deception" as const, label: "M4: Deception Network", icon: Eye },
-    { id: "egress" as const, label: "M5: Zero Trust Egress", icon: Lock },
-    { id: "seo" as const, label: "M6: SEO & Reputation", icon: SearchCheck },
     ...(user && (user.role === "admin" || user.role === "soc_analyst")
       ? [{ id: "audit" as const, label: "RBAC Audit Trail", icon: FileCheck2 }]
       : []),
@@ -147,10 +134,6 @@ export default function CommandCenterPage() {
   const titles: Record<typeof activeTab, string> = {
     cti: "Module 1: NY Regional CTI & AI Brand Command Center",
     soc: "Module 2: 24/7 Managed SOC & 360° Dashboard",
-    vapt: "Module 3: Controlled VAPT Register & Remediation",
-    deception: "Module 4: Deception Architecture & Canary Network",
-    egress: "Module 5: Zero Trust Data Exfiltration & Egress Guardrails",
-    seo: "Module 6: Website SEO Schema & Reputation Management",
     audit: "HIPAA & NYDFS Immutable Audit Trail",
   };
 
@@ -302,14 +285,6 @@ export default function CommandCenterPage() {
 
         {activeTab === "soc" ? (
           <SocPanel />
-        ) : activeTab === "vapt" ? (
-          <VaptPanel />
-        ) : activeTab === "deception" ? (
-          <DeceptionPanel />
-        ) : activeTab === "egress" ? (
-          <EgressPanel />
-        ) : activeTab === "seo" ? (
-          <SeoPanel />
         ) : activeTab === "audit" ? (
           <AuditLogPanel token={token} />
         ) : (

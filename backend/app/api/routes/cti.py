@@ -2,10 +2,15 @@
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
+from sqlalchemy import desc, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.security import verify_internal_api_key
+from app.db.database import get_db
+from app.db.models import EmailLogModel
 from app.models.cti import (
     CTISource,
     DailyDigestReport,
+    EmailLogEntry,
     EmergencyAlertPayload,
     LookalikeDomain,
     ReportCadence,
@@ -106,19 +111,53 @@ async def preview_scheduled_report(
 @router.post("/reports/dispatch", dependencies=[Depends(verify_internal_api_key)])
 async def dispatch_cadence_report(
     cadence: ReportCadence = Query(default=ReportCadence.DAILY),
+    db: AsyncSession = Depends(get_db),
 ) -> dict[str, object]:
-    """Builds and dispatches the selected cadence report from tulasikrishna@team.cyberprivilege.com."""
+    """Builds, dispatches, and logs the selected cadence report."""
     threats = await list_threats()
     lookalikes = check_lookalike_domains()
     report = build_cadence_report(cadence, threats, lookalikes)
     sent_via_smtp = send_scheduled_report(report)
+    status_label = "sent_smtp" if sent_via_smtp else "compiled_dry_run"
+
+    log_row = EmailLogModel(
+        cadence=cadence.value,
+        sender_email=report.sender_email,
+        recipient_email=report.recipient_email,
+        subject=report.subject,
+        delivery_status=status_label,
+    )
+    db.add(log_row)
+    await db.commit()
+    await db.refresh(log_row)
+
     return {
+        "id": log_row.id,
         "cadence": cadence.value,
         "from": report.sender_email,
         "to": report.recipient_email,
         "subject": report.subject,
         "sent_via_smtp": sent_via_smtp,
+        "delivery_status": status_label,
     }
+
+
+@router.get("/reports/history", response_model=list[EmailLogEntry])
+async def get_report_mail_history(db: AsyncSession = Depends(get_db)) -> list[EmailLogEntry]:
+    """Returns persisted log history of sent/dispatched Module 1 threat report emails."""
+    rows = (await db.execute(select(EmailLogModel).order_by(desc(EmailLogModel.id)).limit(50))).scalars().all()
+    return [
+        EmailLogEntry(
+            id=r.id,
+            cadence=r.cadence,
+            sender_email=r.sender_email,
+            recipient_email=r.recipient_email,
+            subject=r.subject,
+            delivery_status=r.delivery_status,
+            sent_at=r.sent_at,
+        )
+        for r in rows
+    ]
 
 
 @router.post("/alerts/test-emergency", response_model=EmergencyAlertPayload, dependencies=[Depends(verify_internal_api_key)])

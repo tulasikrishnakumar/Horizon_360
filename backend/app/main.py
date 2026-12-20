@@ -10,6 +10,7 @@ from app.api.routes.health import router as health_router
 from app.api.routes.soc import router as soc_router
 from app.core.config import get_settings
 from app.db.database import AsyncSessionLocal, init_db
+from app.db.models import EmailLogModel
 from app.models.cti import ReportCadence
 from app.services.alert_dispatcher import build_cadence_report, send_scheduled_report
 from app.services.auth_service import seed_default_users
@@ -22,7 +23,18 @@ async def _run_scheduled_m1_report(cadence: ReportCadence) -> None:
     threats = await list_threats()
     lookalikes = check_lookalike_domains()
     report = build_cadence_report(cadence, threats, lookalikes)
-    send_scheduled_report(report)
+    sent = send_scheduled_report(report)
+    async with AsyncSessionLocal() as db:
+        db.add(
+            EmailLogModel(
+                cadence=cadence.value,
+                sender_email=report.sender_email,
+                recipient_email=report.recipient_email,
+                subject=report.subject,
+                delivery_status="sent_smtp" if sent else "compiled_dry_run",
+            )
+        )
+        await db.commit()
 
 
 @asynccontextmanager

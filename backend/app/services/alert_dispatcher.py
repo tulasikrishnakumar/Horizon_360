@@ -304,6 +304,8 @@ def build_cadence_report(
         ny_regional_count=ny_count,
         horizon_direct_hits=horizon_count,
         critical_count=crit_count,
+        top_threats=ranked,
+        lookalikes_detected=lookalikes[:6],
         text_body=text_body,
         html_body=html_body,
     )

@@ -116,6 +116,18 @@ class ScheduledReportPreview(BaseModel):
     ny_regional_count: int
     horizon_direct_hits: int
     critical_count: int
+    top_threats: list[ThreatItem] = Field(default_factory=list)
+    lookalikes_detected: list[LookalikeDomain] = Field(default_factory=list)
     text_body: str
     html_body: str
     generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class EmailLogEntry(BaseModel):
+    id: int
+    cadence: str
+    sender_email: str
+    recipient_email: str
+    subject: str
+    delivery_status: str
+    sent_at: datetime

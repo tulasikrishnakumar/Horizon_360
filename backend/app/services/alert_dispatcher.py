@@ -1,10 +1,14 @@
 """Quantum email scheduled reports (Daily, Weekly, 15-Day, Monthly) & Morse alerts."""
 
+from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from html import escape
 import smtplib
 import httpx
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
+from app.db.models import EmailLogModel
 from app.models.cti import (
     DailyDigestReport,
     EmergencyAlertPayload,
@@ -330,3 +334,36 @@ def send_scheduled_report(report: ScheduledReportPreview) -> bool:
         server.login(settings.smtp_user, settings.smtp_password)
         server.send_message(msg)
     return True
+
+
+async def seed_default_email_logs(
+    db: AsyncSession, threats: list[ThreatItem], lookalikes: list[LookalikeDomain]
+) -> None:
+    """Seeds baseline history for Daily, Weekly, 15-Day, and Monthly cadences if empty."""
+    existing = (await db.execute(select(EmailLogModel).limit(1))).scalar_one_or_none()
+    if existing:
+        return
+
+    now = datetime.now(timezone.utc)
+    offsets = [
+        (ReportCadence.DAILY, timedelta(hours=2)),
+        (ReportCadence.DAILY, timedelta(days=1, hours=2)),
+        (ReportCadence.WEEKLY, timedelta(days=3)),
+        (ReportCadence.FIFTEEN_DAY, timedelta(days=5)),
+        (ReportCadence.MONTHLY, timedelta(days=10)),
+    ]
+    for cadence, delta in offsets:
+        rep = build_cadence_report(cadence, threats, lookalikes)
+        db.add(
+            EmailLogModel(
+                cadence=cadence.value,
+                sender_email=rep.sender_email,
+                recipient_email=rep.recipient_email,
+                subject=rep.subject,
+                delivery_status="compiled_dry_run",
+                html_body=rep.html_body,
+                text_body=rep.text_body,
+                sent_at=now - delta,
+            )
+        )
+    await db.commit()

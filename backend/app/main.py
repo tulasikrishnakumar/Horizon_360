@@ -12,9 +12,14 @@ from app.core.config import get_settings
 from app.db.database import AsyncSessionLocal, init_db
 from app.db.models import EmailLogModel
 from app.models.cti import ReportCadence
-from app.services.alert_dispatcher import build_cadence_report, send_scheduled_report
+from app.services.alert_dispatcher import (
+    build_cadence_report,
+    seed_default_email_logs,
+    send_scheduled_report,
+)
 from app.services.auth_service import seed_default_users
 from app.services.lookalike_monitor import check_lookalike_domains
+from app.services.scraper_engine import run_cti_scan
 
 scheduler = AsyncIOScheduler(timezone="America/New_York")
 
@@ -45,6 +50,9 @@ async def lifespan(app: FastAPI):
     await init_db()
     async with AsyncSessionLocal() as db:
         await seed_default_users(db)
+        seed_threats = await run_cti_scan(include_live_feeds=False)
+        seed_lookalikes = check_lookalike_domains()
+        await seed_default_email_logs(db, seed_threats, seed_lookalikes)
     if not scheduler.running:
         hour = settings.digest_schedule_hour_est
         minute = settings.digest_schedule_minute_est

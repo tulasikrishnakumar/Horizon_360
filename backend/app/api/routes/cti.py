@@ -1,6 +1,6 @@
 """API routes for Module 1: NY Regional CTI & AI Brand Monitoring."""
 
-from datetime import datetime, time, timezone
+from datetime import datetime, time, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy import desc, select
@@ -149,6 +149,7 @@ async def dispatch_cadence_report(
 async def get_report_mail_history(
     cadence: ReportCadence | None = Query(default=None),
     date: str | None = Query(default=None, description="Filter by YYYY-MM-DD"),
+    tz_offset_minutes: int = Query(default=0, description="Browser JS getTimezoneOffset() in minutes"),
     db: AsyncSession = Depends(get_db),
 ) -> list[EmailLogEntry]:
     """Returns persisted log history of sent/dispatched Module 1 threat report emails."""
@@ -163,8 +164,10 @@ async def get_report_mail_history(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid date format. Use YYYY-MM-DD.",
             )
-        start_dt = datetime.combine(parsed_date, time.min, tzinfo=timezone.utc)
-        end_dt = datetime.combine(parsed_date, time.max, tzinfo=timezone.utc)
+        # JS getTimezoneOffset() = UTC - local_time (e.g. -330 for IST +05:30)
+        offset = timedelta(minutes=tz_offset_minutes)
+        start_dt = datetime.combine(parsed_date, time.min, tzinfo=timezone.utc) + offset
+        end_dt = datetime.combine(parsed_date, time.max, tzinfo=timezone.utc) + offset
         stmt = stmt.where(EmailLogModel.sent_at >= start_dt, EmailLogModel.sent_at <= end_dt)
 
     rows = (await db.execute(stmt.order_by(desc(EmailLogModel.id)).limit(100))).scalars().all()

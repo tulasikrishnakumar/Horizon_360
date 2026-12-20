@@ -72,7 +72,10 @@ export function ReportPreviewPanel() {
 
   async function loadHistory(activeCadence = cadence, dateFilter = selectedDate) {
     try {
-      const params = new URLSearchParams({ cadence: activeCadence });
+      const params = new URLSearchParams({
+        cadence: activeCadence,
+        tz_offset_minutes: String(new Date().getTimezoneOffset()),
+      });
       if (dateFilter) params.set("date", dateFilter);
       const res = await fetch(`${API_BASE}/api/v1/cti/reports/history?${params.toString()}`);
       if (res.ok) setHistory(await res.json());
@@ -82,6 +85,7 @@ export function ReportPreviewPanel() {
   }
 
   useEffect(() => {
+    setSelectedMail(null);
     fetch(`${API_BASE}/api/v1/cti/reports/preview?cadence=${cadence}`)
       .then((r) => (r.ok ? r.json() : null))
       .then(setReport)
@@ -89,6 +93,7 @@ export function ReportPreviewPanel() {
   }, [cadence]);
 
   useEffect(() => {
+    setSelectedMail(null);
     loadHistory(cadence, selectedDate);
   }, [cadence, selectedDate]);
 

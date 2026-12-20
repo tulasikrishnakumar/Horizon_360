@@ -65,7 +65,7 @@ export default function CommandCenterPage() {
   const [nyOnly, setNyOnly] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [activeTab, setActiveTab] = useState<"cti" | "soc" | "audit">("cti");
+  const [activeTab, setActiveTab] = useState<"cti" | "reports" | "soc" | "audit">("cti");
   const [loading, setLoading] = useState(true);
   const [alertStatus, setAlertStatus] = useState<string | null>(null);
   const [backendOnline, setBackendOnline] = useState(true);
@@ -126,6 +126,7 @@ export default function CommandCenterPage() {
 
   const navItems = [
     { id: "cti" as const, label: "M1: NY Regional CTI", icon: Globe },
+    { id: "reports" as const, label: "M1: Scheduled Reports", icon: Mail },
     { id: "soc" as const, label: "M2: 24/7 Managed SOC", icon: Activity },
     ...(user && (user.role === "admin" || user.role === "soc_analyst")
       ? [{ id: "audit" as const, label: "RBAC Audit Trail", icon: FileCheck2 }]
@@ -134,6 +135,7 @@ export default function CommandCenterPage() {
 
   const titles: Record<typeof activeTab, string> = {
     cti: "Module 1: NY Regional CTI & AI Brand Command Center",
+    reports: "Module 1: Scheduled Threat Reports & Email Designer",
     soc: "Module 2: 24/7 Managed SOC & 360° Dashboard",
     audit: "HIPAA & NYDFS Immutable Audit Trail",
   };
@@ -151,8 +153,8 @@ export default function CommandCenterPage() {
 
   return (
     <div className="flex min-h-screen w-full bg-slate-50 text-slate-900">
-      {/* Full-Height Left Navigation Rail */}
-      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-slate-200 bg-white p-5 lg:flex">
+      {/* Fixed Full-Height Left Navigation Rail */}
+      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-slate-200 bg-white p-5 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto">
         <div>
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white shadow-sm">
@@ -284,7 +286,9 @@ export default function CommandCenterPage() {
           ))}
         </nav>
 
-        {activeTab === "soc" ? (
+        {activeTab === "reports" ? (
+          <ReportPreviewPanel />
+        ) : activeTab === "soc" ? (
           <SocPanel />
         ) : activeTab === "audit" ? (
           <AuditLogPanel token={token} />
@@ -453,7 +457,6 @@ export default function CommandCenterPage() {
                 </div>
               </aside>
             </div>
-            <ReportPreviewPanel />
           </>
         )}
       </main>

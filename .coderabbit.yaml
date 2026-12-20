@@ -1,0 +1,32 @@
+# CodeRabbit Configuration — Horizon 360° Cyber Protection & Managed SOC
+# Tailored for HIPAA, NYDFS 23 NYCRR 500, FastAPI, and Next.js security reviews.
+language: en-US
+tone_instructions: "Be direct, security-focused, and flag any HIPAA/PHI exposure, auth bypass, or secret leakage."
+
+reviews:
+  profile: assertive
+  request_changes_workflow: true
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+  auto_review:
+    enabled: true
+    drafts: false
+  path_instructions:
+    - path: "backend/**"
+      instructions: >
+        Check for SQL injection, unvalidated Pydantic inputs, missing RBAC role checks
+        (require_roles), weak JWT/password handling, PHI/PII logging without redact_phi,
+        and SSRF/command injection in CTI scrapers.
+    - path: "frontend/**"
+      instructions: >
+        Check for XSS, missing CSP/security headers, leaked tokens in localStorage/logs,
+        and ensure HIPAA-safe UI handling without exposing sensitive telemetry.
+    - path: "docker-compose.yml"
+      instructions: >
+        Verify least-privilege container configuration, no hardcoded production secrets,
+        and network isolation between Tor/honeypot and production services.
+
+chat:
+  auto_reply: true

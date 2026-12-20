@@ -21,7 +21,16 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 
 async def init_db() -> None:
-    """Creates database tables if they do not exist."""
+    """Creates database tables if they do not exist and ensures email_logs columns exist."""
+    from sqlalchemy import text
     from app.db import models  # noqa: F401
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        for col_sql in (
+            "ALTER TABLE email_logs ADD COLUMN html_body TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE email_logs ADD COLUMN text_body TEXT NOT NULL DEFAULT ''",
+        ):
+            try:
+                await conn.execute(text(col_sql))
+            except Exception:
+                pass

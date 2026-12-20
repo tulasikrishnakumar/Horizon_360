@@ -5,25 +5,19 @@ import {
   Activity,
   AlertTriangle,
   BellRing,
-  Eye,
   FileCheck2,
   Globe,
-  Lock,
   LogOut,
   Mail,
   RefreshCw,
-  SearchCheck,
   Shield,
   ShieldAlert,
   Terminal,
 } from "lucide-react";
 import { AuditLogPanel } from "@/components/AuditLogPanel";
-import { DeceptionPanel } from "@/components/DeceptionPanel";
-import { EgressPanel } from "@/components/EgressPanel";
 import { AuthUser, LoginScreen } from "@/components/LoginScreen";
-import { SeoPanel } from "@/components/SeoPanel";
+import { ReportPreviewPanel } from "@/components/ReportPreviewPanel";
 import { SocPanel } from "@/components/SocPanel";
-import { VaptPanel } from "@/components/VaptPanel";
 
 interface ThreatItem {
   id: string;
@@ -71,12 +65,54 @@ export default function CommandCenterPage() {
   const [nyOnly, setNyOnly] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [activeTab, setActiveTab] = useState<
-    "cti" | "soc" | "vapt" | "deception" | "egress" | "seo" | "audit"
-  >("cti");
+  const [authReady, setAuthReady] = useState(false);
+  const [activeTab, setActiveTab] = useState<"cti" | "reports" | "soc" | "audit">("cti");
   const [loading, setLoading] = useState(true);
   const [alertStatus, setAlertStatus] = useState<string | null>(null);
   const [backendOnline, setBackendOnline] = useState(true);
+
+  // Restore session & active tab across page reloads
+  useEffect(() => {
+    const savedToken = sessionStorage.getItem("h360_token");
+    const savedUser = sessionStorage.getItem("h360_user");
+    const savedTab = sessionStorage.getItem("h360_tab") as
+      | "cti"
+      | "reports"
+      | "soc"
+      | "audit"
+      | null;
+
+    if (savedTab) setActiveTab(savedTab);
+
+    if (savedToken && savedUser) {
+      setToken(savedToken);
+      try {
+        setUser(JSON.parse(savedUser));
+      } catch {
+        sessionStorage.removeItem("h360_token");
+        sessionStorage.removeItem("h360_user");
+      }
+      fetch(`${API_BASE}/api/v1/auth/me`, {
+        headers: { Authorization: `Bearer ${savedToken}` },
+      })
+        .then((res) => {
+          if (res.status === 401) {
+            sessionStorage.removeItem("h360_token");
+            sessionStorage.removeItem("h360_user");
+            setToken(null);
+            setUser(null);
+          }
+        })
+        .catch(() => {});
+    }
+    setAuthReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (authReady) {
+      sessionStorage.setItem("h360_tab", activeTab);
+    }
+  }, [activeTab, authReady]);
 
   async function loadData(filterNy = nyOnly) {
     setLoading(true);
@@ -134,11 +170,8 @@ export default function CommandCenterPage() {
 
   const navItems = [
     { id: "cti" as const, label: "M1: NY Regional CTI", icon: Globe },
+    { id: "reports" as const, label: "M1: Scheduled Reports", icon: Mail },
     { id: "soc" as const, label: "M2: 24/7 Managed SOC", icon: Activity },
-    { id: "vapt" as const, label: "M3: Controlled VAPT", icon: ShieldAlert },
-    { id: "deception" as const, label: "M4: Deception Network", icon: Eye },
-    { id: "egress" as const, label: "M5: Zero Trust Egress", icon: Lock },
-    { id: "seo" as const, label: "M6: SEO & Reputation", icon: SearchCheck },
     ...(user && (user.role === "admin" || user.role === "soc_analyst")
       ? [{ id: "audit" as const, label: "RBAC Audit Trail", icon: FileCheck2 }]
       : []),
@@ -146,18 +179,25 @@ export default function CommandCenterPage() {
 
   const titles: Record<typeof activeTab, string> = {
     cti: "Module 1: NY Regional CTI & AI Brand Command Center",
+    reports: "Module 1: Scheduled Threat Reports & Email Designer",
     soc: "Module 2: 24/7 Managed SOC & 360° Dashboard",
-    vapt: "Module 3: Controlled VAPT Register & Remediation",
-    deception: "Module 4: Deception Architecture & Canary Network",
-    egress: "Module 5: Zero Trust Data Exfiltration & Egress Guardrails",
-    seo: "Module 6: Website SEO Schema & Reputation Management",
     audit: "HIPAA & NYDFS Immutable Audit Trail",
   };
+
+  if (!authReady) {
+    return (
+      <div className="flex min-h-screen w-full items-center justify-center bg-slate-50 text-sm text-slate-500">
+        Restoring session...
+      </div>
+    );
+  }
 
   if (!token || !user) {
     return (
       <LoginScreen
         onSuccess={(t, u) => {
+          sessionStorage.setItem("h360_token", t);
+          sessionStorage.setItem("h360_user", JSON.stringify(u));
           setToken(t);
           setUser(u);
         }}
@@ -167,8 +207,8 @@ export default function CommandCenterPage() {
 
   return (
     <div className="flex min-h-screen w-full bg-slate-50 text-slate-900">
-      {/* Full-Height Left Navigation Rail */}
-      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-slate-200 bg-white p-5 lg:flex">
+      {/* Fixed Full-Height Left Navigation Rail */}
+      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-slate-200 bg-white p-5 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto">
         <div>
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white shadow-sm">
@@ -215,6 +255,9 @@ export default function CommandCenterPage() {
             </span>
             <button
               onClick={() => {
+                sessionStorage.removeItem("h360_token");
+                sessionStorage.removeItem("h360_user");
+                sessionStorage.removeItem("h360_tab");
                 setToken(null);
                 setUser(null);
               }}
@@ -300,16 +343,10 @@ export default function CommandCenterPage() {
           ))}
         </nav>
 
-        {activeTab === "soc" ? (
+        {activeTab === "reports" ? (
+          <ReportPreviewPanel />
+        ) : activeTab === "soc" ? (
           <SocPanel />
-        ) : activeTab === "vapt" ? (
-          <VaptPanel />
-        ) : activeTab === "deception" ? (
-          <DeceptionPanel />
-        ) : activeTab === "egress" ? (
-          <EgressPanel />
-        ) : activeTab === "seo" ? (
-          <SeoPanel />
         ) : activeTab === "audit" ? (
           <AuditLogPanel token={token} />
         ) : (

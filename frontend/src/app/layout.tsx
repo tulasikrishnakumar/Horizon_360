@@ -17,7 +17,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Horizon 360° Cyber Protection & NY Threat Intelligence",
   description:
-    "24/7/365 Managed SOC, AI-Driven New York Regional CTI, Deception Architecture, and Zero Trust Egress Defense for Horizon Family Medical Group.",
+    "24/7/365 Managed SOC and New York Regional Cyber Threat Intelligence for Horizon Family Medical Group.",
   robots: {
     index: false,
     follow: false,

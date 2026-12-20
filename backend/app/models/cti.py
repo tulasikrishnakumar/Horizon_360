@@ -29,6 +29,13 @@ class SourceType(str, Enum):
     CT_LOGS = "ct_logs"
 
 
+class ReportCadence(str, Enum):
+    DAILY = "daily"
+    WEEKLY = "weekly"
+    FIFTEEN_DAY = "15day"
+    MONTHLY = "monthly"
+
+
 class CTISource(BaseModel):
     id: str
     name: str
@@ -88,6 +95,7 @@ class EmergencyAlertPayload(BaseModel):
 class DailyDigestReport(BaseModel):
     generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     schedule_est: str = "08:00 AM EST"
+    sender_email: str = "tulasikrishna@team.cyberprivilege.com"
     recipient_email: str
     total_threats_24h: int
     ny_regional_count: int
@@ -95,3 +103,33 @@ class DailyDigestReport(BaseModel):
     critical_alerts_count: int
     top_threats: list[ThreatItem] = Field(default_factory=list)
     lookalikes_detected: list[LookalikeDomain] = Field(default_factory=list)
+
+
+class ScheduledReportPreview(BaseModel):
+    cadence: ReportCadence
+    window_label: str
+    schedule_est: str
+    sender_email: str
+    recipient_email: str
+    subject: str
+    total_threats: int
+    ny_regional_count: int
+    horizon_direct_hits: int
+    critical_count: int
+    top_threats: list[ThreatItem] = Field(default_factory=list)
+    lookalikes_detected: list[LookalikeDomain] = Field(default_factory=list)
+    text_body: str
+    html_body: str
+    generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class EmailLogEntry(BaseModel):
+    id: int
+    cadence: str
+    sender_email: str
+    recipient_email: str
+    subject: str
+    delivery_status: str
+    html_body: str = ""
+    text_body: str = ""
+    sent_at: datetime

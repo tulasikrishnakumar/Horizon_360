@@ -65,3 +65,31 @@ def test_emergency_morse_alert_drill():
 def test_lookalike_candidates():
     candidates = generate_typosquat_candidates("horizonfamilymedgroup.com")
     assert len(candidates) >= 5
+
+
+def test_scheduled_cadence_reports_and_sender():
+    with TestClient(app) as scoped_client:
+        for cadence in ("daily", "weekly", "15day", "monthly"):
+            resp = scoped_client.get(f"/api/v1/cti/reports/preview?cadence={cadence}")
+            assert resp.status_code == 200
+            data = resp.json()
+            assert data["sender_email"] == "tulasikrishna@team.cyberprivilege.com"
+            assert data["recipient_email"] == "alerts@quantumsol.net"
+            assert data["cadence"] == cadence
+            assert "Horizon Family Medical Group" in data["html_body"]
+            assert len(data["top_threats"]) >= 1
+
+        disp = scoped_client.post("/api/v1/cti/reports/dispatch?cadence=weekly")
+        assert disp.status_code == 200
+        assert disp.json()["from"] == "tulasikrishna@team.cyberprivilege.com"
+
+        hist = scoped_client.get("/api/v1/cti/reports/history?cadence=weekly")
+        assert hist.status_code == 200
+        assert len(hist.json()) >= 1
+        assert all(item["cadence"] == "weekly" for item in hist.json())
+        assert "Horizon Family Medical Group" in hist.json()[0]["html_body"]
+
+        # Verify empty/other cadence filter doesn't leak weekly rows
+        monthly_hist = scoped_client.get("/api/v1/cti/reports/history?cadence=monthly")
+        assert monthly_hist.status_code == 200
+        assert all(item["cadence"] == "monthly" for item in monthly_hist.json())

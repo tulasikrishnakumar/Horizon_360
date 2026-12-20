@@ -63,8 +63,8 @@ async def seed_default_users(db: AsyncSession) -> None:
 
     defaults = [
         UserModel(
-            email="roshan@roblocksec.com",
-            full_name="Kappala Roshan (Lead Admin)",
+            email="admin@roblocksec.com",
+            full_name="Admin",
             role="admin",
             hashed_password=hash_password("Admin@Horizon360!"),
         ),

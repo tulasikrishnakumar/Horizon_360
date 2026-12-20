@@ -17,13 +17,13 @@ interface LoginScreenProps {
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
 const DEMO_ACCOUNTS = [
-  { label: "Lead Admin (Roshan)", email: "roshan@roblocksec.com", pass: "Admin@Horizon360!" },
+  { label: "Admin", email: "admin@roblocksec.com", pass: "Admin@Horizon360!" },
   { label: "SOC Analyst", email: "analyst@roblocksec.com", pass: "SocAnalyst@2026!" },
   { label: "Client Exec (Caesar)", email: "caesar@horizonfamilymedgroup.com", pass: "ClientExec@2026!" },
 ];
 
 export function LoginScreen({ onSuccess }: LoginScreenProps) {
-  const [email, setEmail] = useState("roshan@roblocksec.com");
+  const [email, setEmail] = useState("admin@roblocksec.com");
   const [password, setPassword] = useState("Admin@Horizon360!");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);

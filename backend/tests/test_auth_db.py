@@ -25,11 +25,11 @@ def test_login_and_rbac_enforcement():
         )
         assert forbidden_logs.status_code == 403
 
-        # 3. Login as Admin (Roshan)
+        # 3. Login as Admin
         admin_login = client.post(
             "/api/v1/auth/login",
             json={
-                "email": "roshan@roblocksec.com",
+                "email": "admin@roblocksec.com",
                 "password": "Admin@Horizon360!",
             },
         )
